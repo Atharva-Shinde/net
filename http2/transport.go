@@ -1347,7 +1347,7 @@ func (cc *ClientConn) roundTrip(req *http.Request, streamf func(*clientStream)) 
 		donec:                make(chan struct{}),
 	}
 
-	cs.requestedGzip = httpcommon.IsRequestGzip(req.Method, req.Header, cc.t.disableCompression())
+	cs.requestedGzip = httpcommon.IsRequestGzip(req, cc.t.disableCompression())
 
 	go cs.doRequest(req, streamf)
 
@@ -1641,15 +1641,8 @@ func (cs *clientStream) encodeAndWriteHeaders(req *http.Request) error {
 }
 
 func encodeRequestHeaders(req *http.Request, addGzipHeader bool, peerMaxHeaderListSize uint64, headerf func(name, value string)) (httpcommon.EncodeHeadersResult, error) {
-	return httpcommon.EncodeHeaders(req.Context(), httpcommon.EncodeHeadersParam{
-		Request: httpcommon.Request{
-			Header:              req.Header,
-			Trailer:             req.Trailer,
-			URL:                 req.URL,
-			Host:                req.Host,
-			Method:              req.Method,
-			ActualContentLength: actualContentLength(req),
-		},
+	return httpcommon.EncodeHeaders(httpcommon.EncodeHeadersParam{
+		Request:               req,
 		AddGzipHeader:         addGzipHeader,
 		PeerMaxHeaderListSize: peerMaxHeaderListSize,
 		DefaultUserAgent:      defaultUserAgent,
